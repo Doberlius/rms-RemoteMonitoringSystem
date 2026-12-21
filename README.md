@@ -363,3 +363,7 @@ Use `--scope read,process:control` if you want the agent to be able to end or su
 - The dashboard asks for a password and a one-time code. Shutdown, restart and service changes ask for a
   fresh code every time.
 - Every change goes into an audit log you can read in the dashboard.
+
+## License
+
+MIT. See [LICENSE](LICENSE). The libraries rms is built on keep their own licenses.

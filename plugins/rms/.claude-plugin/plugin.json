@@ -11,5 +11,6 @@
     "monitoring",
     "system",
     "processes"
-  ]
+  ],
+  "license": "MIT"
 }
