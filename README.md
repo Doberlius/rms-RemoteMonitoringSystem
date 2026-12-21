@@ -44,19 +44,27 @@ for_s = 60
 
 ## Quick start
 
-1. Install the monitor. In an elevated terminal:
+1. Download `rms-RemoteMonitoringSystem-<version>-windows-x64.zip` from the
+   [latest release](https://github.com/Doberlius/rms-RemoteMonitoringSystem/releases/latest) and unzip it.
+
+2. Open an elevated terminal (Terminal or PowerShell, "Run as administrator") in the unzipped folder:
 
    ```
-   rms install
-   rms owner setup
+   .\rms.exe install
+   .\rms.exe owner setup
    ```
 
-   `install` registers the background service and the tray icon and adds `rms` to PATH. `owner setup`
-   sets the dashboard password and shows a QR code for your authenticator app.
+   `install` copies rms to Program Files, registers the background service and the tray icon, and adds
+   `rms` to PATH, so in any new terminal plain `rms` works. `owner setup` sets the
+   dashboard password and shows a QR code for your authenticator app. You can delete the unzipped folder
+   afterwards.
 
-2. Open `http://127.0.0.1:8737` and sign in.
+   The files are not code-signed yet. To check your download, compare
+   `Get-FileHash rms.exe` with `SHA256SUMS.txt` on the release page.
 
-3. Give your agent the skill. In Claude Code:
+3. Open `http://127.0.0.1:8737` and sign in.
+
+4. Give your agent the skill. In Claude Code:
 
    ```
    claude plugin marketplace add Doberlius/rms-RemoteMonitoringSystem
@@ -70,7 +78,7 @@ for_s = 60
    [`plugins/rms/skills/rms/SKILL.md`](plugins/rms/skills/rms/SKILL.md) as instructions, or copy that folder
    into its skills directory if it reads `SKILL.md` files.
 
-4. Ask your agent about your PC. On the same machine nothing else needs setting up: the CLI picks up a
+5. Ask your agent about your PC. On the same machine nothing else needs setting up: the CLI picks up a
    read-only token the service made for you.
 
 ## Installation guide
@@ -143,7 +151,7 @@ while the dashboard is open.
 
 ### Updating and removing
 
-- To update, run `rms install` again from an elevated terminal with the new `rms.exe`. Settings, tokens and
+- To update, download the new release and run `.\rms.exe install` from its folder in an elevated terminal. Settings, tokens and
   history are kept.
 - `rms uninstall` removes the service, the tray icon and the PATH entry. `rms uninstall --purge` also
   deletes the settings, logs and history.
