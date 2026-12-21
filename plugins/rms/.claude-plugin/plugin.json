@@ -1,8 +1,15 @@
 {
   "name": "rms",
-  "description": "Ask Claude about your Windows PC's live health, history, alerts and processes through the rms monitor's CLI.",
+  "description": "Let your AI agent read your Windows PC's live health, temperatures, fans, history, alerts and processes through the rms monitor's CLI.",
   "version": "0.1.0",
-  "author": { "name": "Doberlius" },
+  "author": {
+    "name": "Doberlius"
+  },
   "repository": "https://github.com/Doberlius/rms-marketplace",
-  "keywords": ["windows", "monitoring", "system", "processes"]
+  "keywords": [
+    "windows",
+    "monitoring",
+    "system",
+    "processes"
+  ]
 }

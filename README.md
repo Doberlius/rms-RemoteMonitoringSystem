@@ -2,7 +2,7 @@
 
 A small Windows monitor you can ask questions. It watches your PC (CPU, memory, GPU, disks, network,
 battery, temperatures, fans, every process), keeps a year of history, warns you when something goes
-wrong, and lets Claude Code read all of it through one plugin, with no MCP server.
+wrong, and lets your AI agent read all of it through one small skill, with no MCP server.
 
 ![Live dashboard while the CPU goes from idle to full load: temperature climbs to 95 °C and the CPU fan to 4,500 RPM](docs/dashboard-live.gif)
 
@@ -19,7 +19,7 @@ morning, the history shows whether the CPU or GPU ran hot or slowed down halfway
 alert if the CPU stays at 95 °C or the GPU at 87 °C for 30 seconds, and a critical one if the CPU fan
 stops while the CPU is hot.
 
-**"Why is my PC slow / loud right now?"** Ask Claude. It checks what is using CPU, memory, disk, GPU or
+**"Why is my PC slow / loud right now?"** Ask your agent. It checks what is using CPU, memory, disk, GPU or
 network and tells you in plain words, and it can end or suspend the process if you ask it to.
 
 **Long compiles, model training, big downloads.** Watch GPU usage and VRAM, disk throughput and network
@@ -31,7 +31,8 @@ see alerts, or restart the PC (it asks for an authenticator code and gives you a
 **Keeping the machine healthy.** Alerts when a drive drops below 10% or 20 GB free, when memory stays above
 90%, or when the battery runs low on a trip. Battery wear and charge rate are tracked too.
 
-To watch a program, add this to `C:\ProgramData\rms\config.toml`. The service picks the change up by itself.
+To watch a program, add this to `%ProgramData%\rms\config.toml` (open it with
+`notepad "%ProgramData%\rms\config.toml"` from an elevated terminal). The service picks the change up by itself.
 
 ```toml
 [[watch]]
@@ -55,7 +56,7 @@ for_s = 60
 
 2. Open `http://127.0.0.1:8737` and sign in.
 
-3. Add the plugin to Claude Code:
+3. Give your agent the skill. In Claude Code:
 
    ```
    claude plugin marketplace add Doberlius/rms-marketplace
@@ -65,10 +66,34 @@ for_s = 60
    Inside a session the same is `/plugin marketplace add Doberlius/rms-marketplace` followed by
    `/plugin install rms@rms-marketplace`.
 
-4. Ask Claude about your PC. On the same machine nothing else needs setting up: the CLI picks up a
+   Any other agent that can run shell commands can use rms too: give it
+   [`plugins/rms/skills/rms/SKILL.md`](plugins/rms/skills/rms/SKILL.md) as instructions, or copy that folder
+   into its skills directory if it reads `SKILL.md` files.
+
+4. Ask your agent about your PC. On the same machine nothing else needs setting up: the CLI picks up a
    read-only token the service made for you.
 
-## Ask Claude
+## Hardware support
+
+CPU load, memory, GPUs, disks, network, battery, processes, history, alerts, the dashboard and the agent
+skill work the same on any Windows PC or laptop, whatever the brand. Temperature and fan sensors are the
+part every manufacturer does differently:
+
+| Machine | CPU temperature | Fan speeds |
+|---|---|---|
+| MSI laptops | exact, from the laptop firmware (tested) | CPU and GPU fan (tested) |
+| ASUS laptops (ROG, TUF, Zenbook, Vivobook) | estimated, from Windows thermal zones | CPU, GPU and middle fan, from the ASUS firmware (not yet tested on real hardware) |
+| Any other laptop or desktop (Dell, HP, Lenovo, Acer, Gigabyte, Razer, Samsung, custom builds) | estimated, from Windows thermal zones | not available yet |
+
+Estimated temperatures come from the ACPI thermal zone Windows already exposes. On most laptops it follows
+the CPU closely; on some desktops it is missing or stuck at a fixed value. The dashboard marks it with `~`
+and `rms hw` shows which source your PC uses. NVIDIA GPUs also report temperature and clocks; AMD and Intel
+GPUs report usage and memory.
+
+If your brand is missing fan speeds and you can run a few read-only commands, open an issue: every brand
+that exposes its sensors through firmware can be added the same way.
+
+## Ask your agent
 
 ```
 > why is my laptop so loud right now?
@@ -81,7 +106,7 @@ The game you started (game.exe) is keeping the GPU at 97% and the CPU at 88 °C,
 close to full speed. Nothing else is above 2% CPU.
 ```
 
-| Claude can | Using |
+| The agent can | Using |
 |---|---|
 | Tell you how the PC is doing | live CPU and per-core load, memory, both GPUs, disks, network, battery, temperatures, fan RPM |
 | Find what is slowing the PC down | processes sorted by CPU, memory, disk I/O, GPU or network |
@@ -90,14 +115,14 @@ close to full speed. Nothing else is above 2% CPU.
 | Explain alerts | what fired, when, the peak value, whether it is still going on |
 | End, suspend, resume or reprioritise a process | only one you name, and only with a token that allows it |
 
-**What Claude never does**, even when asked: shut down, restart or sleep the PC, start or stop Windows
+**What the agent never does**, even when asked: shut down, restart or sleep the PC, start or stop Windows
 services, create tokens or change the owner password. Those need an elevated terminal or a code from your
 authenticator app, so they stay with you.
 
-**What Claude sees**: the monitor's numbers plus process names, paths and command lines. It does not see
+**What the agent sees**: the monitor's numbers plus process names, paths and command lines. It does not see
 your screen, your files, your keystrokes or your browser history.
 
-Behind the scenes Claude runs the same short commands you can type yourself:
+Behind the scenes the agent runs the same short commands you can type yourself:
 
 ![Terminal: rms -f compact, a temperature and fan history table, and the alert list](docs/cli.gif)
 
@@ -121,7 +146,7 @@ as browser push on devices you turn them on for.
 Most "let the AI see my system" tools are MCP servers. Every MCP tool definition sits in the model's
 context on every turn, whether you ask about your PC or not, and the tools usually answer in JSON.
 
-This plugin is a skill. Until you ask about your PC, Claude sees one short description. When you do ask,
+This plugin is a skill. Until you ask about your PC, the agent sees one short description. When you do ask,
 it reads the skill once and runs the `rms` CLI, choosing the smallest output for the question.
 
 Measured on the same laptop. Tokens are estimated at about 4 bytes each.
@@ -228,20 +253,20 @@ Metric names look like `cpu.usage_pct`, `cpu.temp_c`, `fan0.rpm`, `gpu0.temp_c`,
 
 ## Using it on a PC you are not sitting at
 
-Claude Code can run anywhere in your Tailscale network and point the CLI at the PC:
+Your agent can run anywhere in your Tailscale network and point the CLI at the PC:
 
 ```
 rms token create claude --scope read      (on the PC, elevated)
-set RMS_HOST=100.x.y.z:8737               (where Claude Code runs)
+set RMS_HOST=100.x.y.z:8737               (where the agent runs)
 set RMS_TOKEN=rms_...
 ```
 
-Use `--scope read,process:control` if you want Claude to be able to end or suspend processes you ask about.
+Use `--scope read,process:control` if you want the agent to be able to end or suspend processes you ask about.
 
 ## Requirements and limits
 
 - Windows 11, 64-bit. Built and tested there; Windows 10 should work but has not been tried.
-- CPU temperature and fan speeds come from MSI laptop firmware. Other machines show them as unavailable.
+- CPU temperature and fan speeds depend on the brand; see [Hardware support](#hardware-support).
 - NVIDIA temperature and clocks need the NVIDIA driver. Every GPU gets usage and memory.
 - Browser notifications were tested in Edge on Windows. Some Android skins (seen on Honor MagicOS) only
   show them while the dashboard is open.

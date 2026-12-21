@@ -31,6 +31,8 @@ description: Read a Windows PC's live health and history through the `rms` CLI. 
 
 History metric names are dotted and globbable: `cpu.usage_pct`, `cpu.temp_c`, `fan0.rpm` (CPU fan), `fan1.rpm` (GPU fan), `gpu*.temp_c`, `mem.load_pct`, `vol.C.free_pct`, `net.rx_bps`, `bat.pct`. Times: `now`, `-30s`, `-15m`, `-2h`, `-7d`. Each history row carries the average of its bucket; add `--minmax` when peaks matter.
 
+A temperature whose JSON `quality` is `estimated` comes from the Windows thermal zone rather than a CPU sensor: mention that when it matters. Fan speeds exist only on some brands (`rms hw` names the sensor source).
+
 Values marked `-` are unavailable (for example the NVIDIA GPU while it sleeps; it is never woken for monitoring). Report them as unavailable rather than zero.
 
 ## Acting on processes
