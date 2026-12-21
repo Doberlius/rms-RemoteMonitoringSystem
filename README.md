@@ -73,6 +73,82 @@ for_s = 60
 4. Ask your agent about your PC. On the same machine nothing else needs setting up: the CLI picks up a
    read-only token the service made for you.
 
+## Installation guide
+
+The quick start above is all you need on the PC itself. This part covers using the dashboard from your
+phone or another computer, anywhere, without opening a port on your router.
+
+### Before you start
+
+- `rms install` and `rms owner setup` are done, and `http://127.0.0.1:8737` works on the PC.
+- You have a Google, Microsoft, GitHub or Apple account to sign in to Tailscale with. Tailscale is free
+  for personal use.
+
+### A. Set up Tailscale on the PC
+
+1. Install it from https://tailscale.com/download/windows, or in a terminal:
+
+   ```
+   winget install Tailscale.Tailscale
+   ```
+
+2. Click the Tailscale icon in the system tray, choose **Log in**, and sign in. Your phone has to sign in
+   with the same account later.
+3. Open a new terminal and run `tailscale status`. The first line should show this PC with an address
+   starting with `100.`.
+
+### B. Turn on HTTPS for your Tailscale network (once, in a browser)
+
+1. Open https://login.tailscale.com/admin/dns
+2. Under **MagicDNS**, click **Enable** if it is not on already.
+3. Under **HTTPS Certificates**, click **Enable HTTPS**.
+
+The PC's Tailscale name (for example `my-pc.tail1234.ts.net`) ends up in public certificate logs.
+Nobody outside your Tailscale network can connect to it, but the name itself is visible. If you would
+rather not show your PC's name, rename the machine on the **Machines** page of the admin console first.
+
+### C. Publish the dashboard
+
+In a terminal on the PC:
+
+```
+rms remote on
+```
+
+It prints the address, in the form `https://<pc-name>.<tailnet>.ts.net/`. Tailscale handles the
+certificate and renews it on its own. Later, `rms remote status` shows the address again and
+`rms remote off` stops sharing.
+
+- The first visit can take 10 to 30 seconds while Tailscale fetches the certificate.
+- If the command fails with a certificate error, part B is not finished. Check it and run the command again.
+- If Tailscale answers "access denied", run the command from an elevated terminal.
+- `rms remote on` uses HTTPS port 443 of your Tailscale name. If you already share something else there with
+  `tailscale serve`, this replaces it.
+
+### D. On your phone
+
+1. Install the **Tailscale** app (App Store or Google Play), sign in with the same account, and switch it on.
+2. Open the address from part C in **Safari** (iPhone) or **Chrome** (Android) and sign in with your
+   dashboard password and authenticator code.
+3. Add it to the home screen:
+   - **iPhone**: Share, then **Add to Home Screen**. From now on open the dashboard from that icon: iPhone
+     only allows notifications for web apps opened from the home screen (iOS 16.4 or later).
+   - **Android**: the menu (three dots), then **Install app** or **Add to Home screen**.
+4. Open it from the new icon, go to **Alerts**, tap **Enable on this device**, and allow notifications.
+5. Tap **Send test**. Every device you enabled should get a notification within a few seconds.
+
+If the test does not arrive on Android, allow Chrome to run in the background (battery settings for
+Chrome: unrestricted). Some Android skins, such as Honor's MagicOS, still only show the notifications
+while the dashboard is open.
+
+### Updating and removing
+
+- To update, run `rms install` again from an elevated terminal with the new `rms.exe`. Settings, tokens and
+  history are kept.
+- `rms uninstall` removes the service, the tray icon and the PATH entry. `rms uninstall --purge` also
+  deletes the settings, logs and history.
+- `rms remote off` stops sharing the dashboard; uninstalling Tailscale removes remote access completely.
+
 ## Hardware support
 
 CPU load, memory, GPUs, disks, network, battery, processes, history, alerts, the dashboard and the agent
