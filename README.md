@@ -4,6 +4,72 @@ A small Windows monitor you can ask questions. It watches your PC (CPU, memory, 
 battery, temperatures, fans, every process), keeps a year of history, warns you when something goes
 wrong, and lets Claude Code read all of it through one plugin, with no MCP server.
 
+![Live dashboard while the CPU goes from idle to full load: temperature climbs to 95 °C and the CPU fan to 4,500 RPM](docs/dashboard-live.gif)
+
+*The dashboard during a 30 second full CPU load: usage jumps to 93%, the package hits 95 °C and the fan
+spins up to 4,528 RPM. Recorded on an MSI Cyborg 15 (i7-12650H, RTX 4060 Laptop).*
+
+## What people use it for
+
+**Overnight 3D renders and video exports.** Tell rms to watch `blender.exe` (or Premiere, DaVinci,
+HandBrake) and you get a notification the moment it exits, whether the render finished or crashed. In the
+morning, the history shows whether the CPU or GPU ran hot or slowed down halfway through.
+
+**Gaming and other heavy load.** See CPU and GPU temperature, clocks and fan speed while you play. You get an
+alert if the CPU stays at 95 °C or the GPU at 87 °C for 30 seconds, and a critical one if the CPU fan
+stops while the CPU is hot.
+
+**"Why is my PC slow / loud right now?"** Ask Claude. It checks what is using CPU, memory, disk, GPU or
+network and tells you in plain words, and it can end or suspend the process if you ask it to.
+
+**Long compiles, model training, big downloads.** Watch GPU usage and VRAM, disk throughput and network
+speed over hours, then look back at the whole run as a chart.
+
+**Away from the desk.** Open the dashboard on your phone over your own Tailscale network: check on a render,
+see alerts, or restart the PC (it asks for an authenticator code and gives you a countdown to cancel).
+
+**Keeping the machine healthy.** Alerts when a drive drops below 10% or 20 GB free, when memory stays above
+90%, or when the battery runs low on a trip. Battery wear and charge rate are tracked too.
+
+To watch a program, add this to `C:\ProgramData\rms\config.toml`. The service picks the change up by itself.
+
+```toml
+[[watch]]
+process = "blender.exe"
+on_exit = true        # alert when it exits
+cpu_pct = 90          # optional: also alert when it stays above 90% CPU
+for_s = 60
+```
+
+## Quick start
+
+1. Install the monitor. In an elevated terminal:
+
+   ```
+   rms install
+   rms owner setup
+   ```
+
+   `install` registers the background service and the tray icon and adds `rms` to PATH. `owner setup`
+   sets the dashboard password and shows a QR code for your authenticator app.
+
+2. Open `http://127.0.0.1:8737` and sign in.
+
+3. Add the plugin to Claude Code:
+
+   ```
+   claude plugin marketplace add Doberlius/rms-marketplace
+   claude plugin install rms@rms-marketplace
+   ```
+
+   Inside a session the same is `/plugin marketplace add Doberlius/rms-marketplace` followed by
+   `/plugin install rms@rms-marketplace`.
+
+4. Ask Claude about your PC. On the same machine nothing else needs setting up: the CLI picks up a
+   read-only token the service made for you.
+
+## Ask Claude
+
 ```
 > why is my laptop so loud right now?
 
@@ -15,8 +81,40 @@ The game you started (game.exe) is keeping the GPU at 97% and the CPU at 88 °C,
 close to full speed. Nothing else is above 2% CPU.
 ```
 
-This repository holds the Claude Code plugin. The monitor itself is one `rms.exe` (6 MB) that runs as a
-Windows service.
+| Claude can | Using |
+|---|---|
+| Tell you how the PC is doing | live CPU and per-core load, memory, both GPUs, disks, network, battery, temperatures, fan RPM |
+| Find what is slowing the PC down | processes sorted by CPU, memory, disk I/O, GPU or network |
+| Look inside one process | command line, user, parent and children, open connections |
+| Answer questions about the past | any metric over the last hour, day, month or year, with min and max |
+| Explain alerts | what fired, when, the peak value, whether it is still going on |
+| End, suspend, resume or reprioritise a process | only one you name, and only with a token that allows it |
+
+**What Claude never does**, even when asked: shut down, restart or sleep the PC, start or stop Windows
+services, create tokens or change the owner password. Those need an elevated terminal or a code from your
+authenticator app, so they stay with you.
+
+**What Claude sees**: the monitor's numbers plus process names, paths and command lines. It does not see
+your screen, your files, your keystrokes or your browser history.
+
+Behind the scenes Claude runs the same short commands you can type yourself:
+
+![Terminal: rms -f compact, a temperature and fan history table, and the alert list](docs/cli.gif)
+
+## Dashboard and phone
+
+![History page switching between CPU, temperatures, fans and memory over 24 hours](docs/history.gif)
+
+- **Overview**: live charts for every part of the machine, per-core bars, fan speeds.
+- **Processes**: sort, filter, inspect, end, suspend, change priority.
+- **History**: 15 minutes to a year, with min and max bands and the top processes for the period.
+- **Alerts**: what is firing now, the last 7 days, the rules in use, and notification settings.
+- **System**: shutdown, restart, sleep and hibernate with a cancelable countdown, Windows services, API
+  tokens, the audit log and hardware details.
+
+`rms remote on` serves the same dashboard over HTTPS inside your Tailscale network. Open it on your phone
+and add it to the home screen to use it like an app. Notifications arrive as a Windows toast on the PC and
+as browser push on devices you turn them on for.
 
 ## Why a skill and not an MCP server
 
@@ -24,10 +122,9 @@ Most "let the AI see my system" tools are MCP servers. Every MCP tool definition
 context on every turn, whether you ask about your PC or not, and the tools usually answer in JSON.
 
 This plugin is a skill. Until you ask about your PC, Claude sees one short description. When you do ask,
-it reads the skill once and runs the same `rms` command you would type, choosing the smallest output
-for the question.
+it reads the skill once and runs the `rms` CLI, choosing the smallest output for the question.
 
-Measured on my laptop (i7-12650H, RTX 4060 Laptop, Windows 11). Tokens are estimated at about 4 bytes each.
+Measured on the same laptop. Tokens are estimated at about 4 bytes each.
 
 | | MCP style | rms skill | Difference |
 |---|---|---|---|
@@ -45,89 +142,6 @@ servers usually describe their tools at more length, so the gap tends to be bigg
 Put simply: "is anything wrong with my PC?" costs about 50 tokens of output instead of about 1,300, and
 conversations that never mention the PC pay almost nothing for having the plugin installed.
 
-## What Claude can do with it
-
-| Claude can | Using |
-|---|---|
-| Tell you how the PC is doing | live CPU and per-core load, memory, both GPUs, disks, network, battery, temperatures, fan RPM |
-| Find what is slowing the PC down | processes sorted by CPU, memory, disk I/O, GPU or network |
-| Look inside one process | command line, user, parent and children, open connections |
-| Answer questions about the past | any metric over the last hour, day, month or year, with min and max |
-| Explain alerts | what fired, when, the peak value, whether it is still going on |
-| End, suspend, resume or reprioritise a process | only one you name, and only with a token that allows it |
-
-What Claude never does, even when asked: shut down, restart or sleep the PC, start or stop Windows
-services, create tokens or change the owner password. Those need an elevated terminal or a code from your
-authenticator app, so they stay with you.
-
-What Claude sees: the monitor's numbers plus process names, paths and command lines. It does not see your
-screen, your files, your keystrokes or your browser history.
-
-## What you can do yourself
-
-- **Dashboard** at `http://127.0.0.1:8737`: live charts, a process manager, history from 15 minutes to a
-  year, alerts, shutdown and restart with a countdown you can cancel, Windows services, API tokens and an
-  audit log. You sign in with a password and an authenticator code.
-- **From your phone**: `rms remote on` serves the dashboard over HTTPS inside your own Tailscale network.
-  Add it to the home screen and it behaves like an app.
-- **Notifications** when an alert fires or a shutdown countdown starts: a Windows toast on the PC, and
-  browser push on devices you turn it on for.
-- **Tray icon** with status, pause, cancel a pending shutdown, and a shortcut to the dashboard.
-- **The same CLI Claude uses**, for scripts and quick checks.
-
-## Install
-
-1. Install the monitor. In an elevated terminal:
-
-   ```
-   rms install
-   rms owner setup
-   ```
-
-   `install` registers the service and the tray icon and adds `rms` to PATH. `owner setup` sets the
-   dashboard password and shows a QR code for your authenticator app.
-
-2. Add the plugin to Claude Code:
-
-   ```
-   claude plugin marketplace add Doberlius/rms-marketplace
-   claude plugin install rms@rms-marketplace
-   ```
-
-   Inside a session, the same is `/plugin marketplace add Doberlius/rms-marketplace` followed by
-   `/plugin install rms@rms-marketplace`.
-
-3. Ask about your PC. On the same machine there is nothing else to set up: the CLI picks up a read-only
-   token the service made for you.
-
-### A PC you are not sitting at
-
-Claude Code can run anywhere in your Tailscale network and point the CLI at the PC:
-
-```
-rms token create claude --scope read      (on the PC, elevated)
-set RMS_HOST=100.x.y.z:8737               (where Claude Code runs)
-set RMS_TOKEN=rms_...
-```
-
-Use `--scope read,process:control` if you want Claude to be able to end or suspend processes you ask about.
-
-## Commands worth knowing
-
-```
-rms                          everything, readable
-rms -f compact               one line
-rms ps -s mem -t 10          top memory users
-rms proc 1234                one process in detail
-rms kill 1234                end a process (asks first)
-rms history cpu.temp_c --from -7d --points 24 --minmax
-rms alerts
-rms power restart --delay 120 --totp 123456
-rms remote on
-```
-
-Every command takes `-f human|compact|tsv|json`, and `--fields a,b.c` trims JSON down to what you need.
-
 ## How light it is
 
 Measured over 30 seconds on the same laptop, with the service sampling every 2 seconds:
@@ -143,6 +157,87 @@ It is written in Rust and talks to Windows directly: performance counters, ETW, 
 the laptop firmware for fans. It never wakes a sleeping NVIDIA GPU just to read it, and it only traces
 per-process network traffic while someone has the process list open.
 
+## All commands
+
+Every command takes `-f human|compact|tsv|json` (`--json` for short), and `--fields a,b.c` trims JSON to
+the fields you name.
+
+### Live readings
+
+| Command | What it shows |
+|---|---|
+| `rms` or `rms snapshot` | everything |
+| `rms cpu` | total and per-core load and clock |
+| `rms mem` | memory use |
+| `rms disk` | drives, free space, read and write speed |
+| `rms net` | network adapters and throughput |
+| `rms gpu` | both GPUs: load, VRAM, temperature, clocks, sleep state |
+| `rms battery` | charge, rate, AC or battery |
+| `rms hw` | static hardware: CPU model and cores, RAM, GPUs, Windows version |
+| `rms watch` | repeat the snapshot (`-i <ms>` period, `-n <count>` times) |
+
+### Processes
+
+| Command | What it does |
+|---|---|
+| `rms ps` | process list. `-s cpu\|mem\|io\|gpu\|net\|threads\|handles\|pid\|name`, `-t <n>` rows, `--offset <n>`, `--all`, `--name <text>`, `--min-cpu <pct>`, `--min-mem <MB>`, `--tree` |
+| `rms proc <pid\|name>` | one process: command line, user, elevation, children, connections |
+| `rms kill <pid\|name>` | end it. `--tree` includes children, `--yes` skips the question |
+| `rms suspend <pid\|name>` | freeze all its threads |
+| `rms resume <pid\|name>` | unfreeze it |
+| `rms priority <pid\|name> <level>` | `idle`, `below-normal`, `normal`, `above-normal` or `high` |
+
+### History and alerts
+
+| Command | What it does |
+|---|---|
+| `rms history <metric,...>` | stored values. `--from` and `--to` take `now`, `-30s`, `-15m`, `-2h`, `-7d` or epoch ms. `--points <n>`, `--minmax` |
+| `rms history --list` | every metric name you can ask for |
+| `rms alerts` | active alerts and recent events. `--from -7d` for older ones |
+
+Metric names look like `cpu.usage_pct`, `cpu.temp_c`, `fan0.rpm`, `gpu0.temp_c`, `mem.load_pct`,
+`vol.C.free_pct`, `net.rx_bps` and `bat.pct`. `*` matches one part, as in `gpu*.temp_c`.
+
+### Service and setup
+
+`install`, `uninstall`, `owner setup` and creating or revoking tokens need an elevated terminal.
+
+| Command | What it does |
+|---|---|
+| `rms install` | install the service, the tray icon and PATH entry; also upgrades in place |
+| `rms uninstall` | remove them. `--purge` also deletes config, logs and history |
+| `rms status` | service state, sampling interval, last sample |
+| `rms service --console` | run the service in the terminal instead (for testing) |
+| `rms owner setup` | set the dashboard password and authenticator |
+| `rms token list` | API tokens |
+| `rms token create <name> --scope <scopes>` | new token. Scopes: `read`, `process:control`, `service:control`, `launch`, `power`, `admin` |
+| `rms token revoke <id>` | delete a token |
+
+### Power, services and remote access
+
+| Command | What it does |
+|---|---|
+| `rms power` or `rms power status` | any pending shutdown or restart |
+| `rms power <shutdown\|restart\|sleep\|hibernate>` | runs after a countdown. `--delay <s>` (default 60), `--force`, `--totp <code>` |
+| `rms power cancel` | cancel the countdown |
+| `rms power lock` | lock the screen |
+| `rms svc` or `rms svc list` | running Windows services. `--name <text>`, `--all` |
+| `rms svc <start\|stop\|restart> <name>` | control a service |
+| `rms remote status` | Tailscale state and the dashboard address |
+| `rms remote on` / `rms remote off` | serve the dashboard over Tailscale HTTPS, or stop |
+
+## Using it on a PC you are not sitting at
+
+Claude Code can run anywhere in your Tailscale network and point the CLI at the PC:
+
+```
+rms token create claude --scope read      (on the PC, elevated)
+set RMS_HOST=100.x.y.z:8737               (where Claude Code runs)
+set RMS_TOKEN=rms_...
+```
+
+Use `--scope read,process:control` if you want Claude to be able to end or suspend processes you ask about.
+
 ## Requirements and limits
 
 - Windows 11, 64-bit. Built and tested there; Windows 10 should work but has not been tried.
@@ -155,7 +250,7 @@ per-process network traffic while someone has the process list open.
 ## Security
 
 - The API listens only on localhost and your Tailscale address.
-- Tokens are stored hashed and carry scopes: `read`, `process:control`, `service:control`, `power`, `admin`.
+- Tokens are stored hashed and carry scopes. The local CLI token is read-only.
 - The dashboard asks for a password and a one-time code. Shutdown, restart and service changes ask for a
   fresh code every time.
 - Every change goes into an audit log you can read in the dashboard.
