@@ -1,10 +1,10 @@
 {
-  "name": "rms-marketplace",
+  "name": "rms-RemoteMonitoringSystem",
   "owner": {
     "name": "Doberlius"
   },
   "metadata": {
-    "description": "Plugins for the RMS Windows monitor."
+    "description": "A lightweight Windows PC monitor written in Rust."
   },
   "plugins": [
     {

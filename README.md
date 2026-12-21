@@ -1,8 +1,8 @@
-# rms
+# rms-RemoteMonitoringSystem
 
-A small Windows monitor you can ask questions. It watches your PC (CPU, memory, GPU, disks, network,
+A lightweight Windows monitor written in Rust that you can ask questions. It watches your PC (CPU, memory, GPU, disks, network,
 battery, temperatures, fans, every process), keeps a year of history, warns you when something goes
-wrong, and lets your AI agent read all of it through one small skill, with no MCP server.
+wrong, and lets your AI agent read all of it.
 
 ![Live dashboard while the CPU goes from idle to full load: temperature climbs to 95 °C and the CPU fan to 4,500 RPM](docs/dashboard-live.gif)
 
@@ -59,12 +59,12 @@ for_s = 60
 3. Give your agent the skill. In Claude Code:
 
    ```
-   claude plugin marketplace add Doberlius/rms-marketplace
-   claude plugin install rms@rms-marketplace
+   claude plugin marketplace add Doberlius/rms-RemoteMonitoringSystem
+   claude plugin install rms@rms-RemoteMonitoringSystem
    ```
 
-   Inside a session the same is `/plugin marketplace add Doberlius/rms-marketplace` followed by
-   `/plugin install rms@rms-marketplace`.
+   Inside a session the same is `/plugin marketplace add Doberlius/rms-RemoteMonitoringSystem` followed by
+   `/plugin install rms@rms-RemoteMonitoringSystem`.
 
    Any other agent that can run shell commands can use rms too: give it
    [`plugins/rms/skills/rms/SKILL.md`](plugins/rms/skills/rms/SKILL.md) as instructions, or copy that folder
